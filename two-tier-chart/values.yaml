@@ -1,0 +1,21 @@
+flask:
+  image: docker.io/library/two-tier-flask:latest
+  replicas: 2
+  port: 5000
+  nodePort: 30007
+
+mysql:
+  image: mysql:8.0
+  replicas: 1
+  port: 3306
+  storage: 256Mi
+  mountPath: /var/lib/mysql
+
+config:
+  mysqlHost: "mysql"
+  mysqlDatabase: "mydb"
+  mysqlUser: "admin"
+
+secret:
+  mysqlRootPassword: "admin"
+  mysqlPassword: "admin"
