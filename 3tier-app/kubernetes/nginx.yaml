@@ -1,0 +1,67 @@
+---
+# Deployment — Nginx reverse proxy with initContainers
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      # initContainers run before the main container starts
+      initContainers:
+        # Copy Django static files from backend image
+        - name: copy-django-static
+          image: masbauddin/3tier-backend:v1
+          command: ["sh", "-c", "cp -r /usr/src/app/static/* /django-static/ 2>/dev/null || true"]
+          volumeMounts:
+            - name: django-static
+              mountPath: /django-static
+
+        # Copy React static files from frontend image
+        - name: copy-react-static
+          image: masbauddin/3tier-frontend:v1
+          command: ["sh", "-c", "cp -r /usr/src/app/build/static/* /react-static/ 2>/dev/null || true"]
+          volumeMounts:
+            - name: react-static
+              mountPath: /react-static
+
+      # Main container — starts after initContainers finish
+      containers:
+        - name: nginx
+          image: masbauddin/3tier-nginx:v1
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: django-static
+              mountPath: /usr/src/app/django_files/static
+            - name: react-static
+              mountPath: /usr/src/app/react_files/static
+
+      # Shared volumes — both initContainers and nginx access these
+      volumes:
+        - name: django-static
+          emptyDir: {}
+        - name: react-static
+          emptyDir: {}
+
+---
+# Service — NodePort exposes app outside the cluster
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx
+spec:
+  selector:
+    app: nginx
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30080
+  type: NodePort

@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+data:
+  MYSQL_DATABASE: "docker"
+  MYSQL_USER: "docker"
+  DB_NAME: "docker"
+  DB_USER: "docker"
+  ENV_API_SERVER: "http://127.0.0.1"
