@@ -1,0 +1,57 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      initContainers:
+        - name: copy-django-static
+          image: {{ .Values.backend.image }}
+          command: ["sh", "-c", "cp -r /usr/src/app/static/* /django-static/ 2>/dev/null || true"]
+          volumeMounts:
+            - name: django-static
+              mountPath: /django-static
+        - name: copy-react-static
+          image: {{ .Values.frontend.image }}
+          command: ["sh", "-c", "cp -r /usr/src/app/build/static/* /react-static/ 2>/dev/null || true"]
+          volumeMounts:
+            - name: react-static
+              mountPath: /react-static
+      containers:
+        - name: nginx
+          image: {{ .Values.nginx.image }}
+          ports:
+            - containerPort: {{ .Values.nginx.port }}
+          volumeMounts:
+            - name: django-static
+              mountPath: /usr/src/app/django_files/static
+            - name: react-static
+              mountPath: /usr/src/app/react_files/static
+      volumes:
+        - name: django-static
+          emptyDir: {}
+        - name: react-static
+          emptyDir: {}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx
+spec:
+  selector:
+    app: nginx
+  ports:
+    - port: {{ .Values.nginx.port }}
+      targetPort: {{ .Values.nginx.port }}
+      nodePort: {{ .Values.nginx.nodePort }}
+  type: NodePort
