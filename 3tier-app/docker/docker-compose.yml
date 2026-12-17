@@ -1,0 +1,63 @@
+version: "3.7"
+
+services:
+  backend:
+    image: masbauddin/3tier-backend:v1
+    volumes:
+      - django_static_volume:/usr/src/app/static
+    hostname: backend
+    expose:
+      - 8000
+    env_file:
+      - .env
+    command: gunicorn django_backend.wsgi:application --bind 0.0.0.0:8000
+    depends_on:
+      - database
+    restart: always
+
+  database:
+    image: mysql:8.0
+    container_name: '${COMPOSE_PROJECT_NAME}-${DATABASE}'
+    restart: always
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: '${MYSQL_ROOT_PASSWORD}'
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_HOST: '%'
+    expose:
+      - '3306'
+
+  frontend:
+    image: masbauddin/3tier-frontend:v1
+    volumes:
+      - react_static_volume:/usr/src/app/build/static
+    hostname: frontend
+    expose:
+      - 3000
+    env_file:
+      - .env
+    command: serve -s build -l 3000
+    depends_on:
+      - backend
+    restart: always
+
+  nginx:
+    image: masbauddin/3tier-nginx:v1
+    restart: always
+    volumes:
+      - django_static_volume:/usr/src/app/django_files/static
+      - react_static_volume:/usr/src/app/react_files/static
+    ports:
+      - 80:80
+    depends_on:
+      - frontend
+
+volumes:
+  mysql_data:
+  django_static_volume:
+  react_static_volume:
